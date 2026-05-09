@@ -15,8 +15,8 @@ const PoliticianCard = memo(({ name, image, position, biography }) => {
 function App() {
 
   const [politicians, setPoliticians] = useState([])
-
   const [search, setSearch] = useState("")
+  const [selectedPosition, setSelectedPosition] = useState("")
 
   useEffect(() => {
     fetch('http://localhost:3333/politicians')
@@ -25,16 +25,27 @@ function App() {
       .catch(error => console.error(error));
   }, [])
 
+  const positions = useMemo(() => {
+    return politicians.reduce((acc, p) => {
+      if (!acc.includes(p.position)) {
+        return [...acc, p.position];
+      }
+      return acc;
+    }, []);
+  }, [politicians]);
+
   // Filtro di ricerca
   const filteredPoliticians = useMemo(() => {
     return politicians.filter(p => {
+      const isPositionValid = selectedPosition === "" ||
+        selectedPosition === p.position;
       return (
         p.name.toLowerCase().includes(search.toLowerCase()) ||
         p.biography.toLowerCase().includes(search.toLowerCase())
-      )
+      ) && isPositionValid;
     })
 
-  }, [politicians, search])
+  }, [politicians, search, selectedPosition])
 
 
 
@@ -51,12 +62,26 @@ function App() {
       />
 
 
-      {/* Lista politici */}
-      <div className="card-container">
-        {filteredPoliticians.map(politician => (
-          <PoliticianCard key={politician.id} {...politician} />
+      {/* Filtro posizioni */}
+      <select
+        value={selectedPosition}
+        onChange={e => setSelectedPosition(e.target.value)}>
+        <option value="">Filtra per posizione</option>
+        {positions.map((position, index) => (
+          <option
+            key={index}
+            value={position}>{position}</option>
         ))}
-      </div>
+      </select>
+
+      {/* Lista politici */}
+      < div className="card-container" >
+        {
+          filteredPoliticians.map(politician => (
+            <PoliticianCard key={politician.id} {...politician} />
+          ))
+        }
+      </div >
     </>
   )
 }
